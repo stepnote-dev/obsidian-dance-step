@@ -1,0 +1,9 @@
+{
+  "id": "dance-step",
+  "name": "Dance Step",
+  "version": "0.2.0",
+  "minAppVersion": "1.4.0",
+  "description": "Write dance figures as plain-text Stepnote blocks and see them as footprint diagrams, movement paths, timelines, animations, and floor plans.",
+  "author": "Stepnote contributors",
+  "isDesktopOnly": false
+}

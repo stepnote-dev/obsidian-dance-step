@@ -1,0 +1,40 @@
+{
+  "name": "obsidian-dance-step",
+  "version": "0.2.0",
+  "description": "Render Stepnote dance step notation in Obsidian: footprint diagrams, movement paths, timelines, animation, and floor plans.",
+  "main": "main.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc --noEmit && node esbuild.config.mjs production",
+    "preview": "node esbuild.config.mjs preview && tsx scripts/gen-preview.ts",
+    "test": "vitest run",
+    "conformance:update": "tsx scripts/gen-conformance.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint",
+    "lint:fix": "biome lint --write",
+    "format": "biome format --write",
+    "check": "biome check"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "dance",
+    "ballroom",
+    "notation",
+    "stepnote"
+  ],
+  "license": "AGPL-3.0-only",
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "^22.10.0",
+    "builtin-modules": "^4.0.0",
+    "esbuild": "^0.25.0",
+    "lucide": "^1.89.0",
+    "obsidian": "^1.8.7",
+    "tslib": "^2.8.1",
+    "tsx": "^4.19.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}
