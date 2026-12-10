@@ -19,8 +19,9 @@ timing: 1 2 3
 ```
 
 The notation is **Stepnote**, an open specification that lives in its own repository,
-[stepnote-spec](https://github.com/stepnote-dev/stepnote-spec). This repository is its
-reference implementation, as an Obsidian plugin.
+[stepnote-spec](https://github.com/stepnote-dev/stepnote-spec). Parsing, drawing, playback and
+the editors come from [@stepnote/core](https://github.com/stepnote-dev/stepnote-js), the
+JavaScript implementation; this repository is the Obsidian plugin around it.
 
 ## What you get
 
@@ -53,14 +54,34 @@ Until the plugin is in the community directory:
 2. Copy the three files to `<your vault>/.obsidian/plugins/dance-step/`.
 3. In Obsidian, open **Settings → Community plugins**, turn on **Dance Step**.
 
+Requires Obsidian 1.13 or later.
+
+### What the plugin reads and writes
+
+- **Your notes.** To resolve links between figures (`[[Waltz turns#Natural turn]]`), the
+  plugin lists the Markdown notes in your vault and reads the ones that contain a `stepnote`
+  block. It reads nothing else, and nothing leaves your device.
+- **Its own blocks.** The editor writes changes back only between the fences of the block
+  you are editing.
+- No network access, no clipboard access, no telemetry.
+
 ## Use
 
 Put a fenced code block with the language `stepnote` in any note. The
-[syntax guide](docs/syntax.md) walks through everything, and
-[examples](docs/examples.md) has figures from waltz to line dance.
+[syntax guide](https://github.com/stepnote-dev/stepnote-js/blob/main/docs/syntax.md) walks
+through everything, and [examples](https://github.com/stepnote-dev/stepnote-js/blob/main/docs/examples.md)
+has figures from waltz to line dance.
 [Using the plugin](docs/plugin.md) covers settings, commands, and organising a vault.
 
 ## Develop
+
+The plugin is built on [@stepnote/core](https://github.com/stepnote-dev/stepnote-js) from
+npm. Changes to the notation, drawing, playback or editors go there. To try library changes
+here before they are released, link a checkout of it:
+
+```bash
+npm install --no-save ../stepnote-js
+```
 
 ```bash
 npm install
@@ -71,39 +92,30 @@ npm run dev        # rebuild main.js on change
 ```
 
 ```bash
-npm test           # unit tests, conformance suite, and every docs example
-```
-
-The conformance suite and the specification's examples come from
-[stepnote-spec](https://github.com/stepnote-dev/stepnote-spec), cloned next to this repository
-(`../stepnote-spec`). Set `STEPNOTE_SPEC` to use a checkout somewhere else.
-
-```bash
-npm run build      # type-check and produce a minified main.js
+npm test           # every example in the plugin docs and the sample vault
 ```
 
 ```bash
-npm run lint       # Biome lint (src, test, scripts, dev); lint:fix applies safe fixes
+npm run build      # type-check, produce a minified main.js, and copy the library's styles.css
+```
+
+```bash
+npm run lint       # Biome lint; lint:fix applies safe fixes
 ```
 
 ```bash
 npm run format     # Biome formatter; npm run check runs lint, format and import order together
 ```
 
-```bash
-npm run preview    # build dev/preview.html: every example rendered in a plain browser page
-```
-
 Layout:
 
 ```
-src/core/      parser, model, and link lookup (no DOM, no dependencies; runs in Node or a browser)
-src/render/    views as a small virtual-DOM tree (mounted with the DOM API, or serialised)
-src/player.ts  playback
-src/main.ts    Obsidian plugin: code block processor, commands
-src/library.ts Obsidian adapter that feeds vault notes to the core NoteLibrary
-docs/          user documentation
-examples/vault sample notes you can copy into a vault
+src/main.ts     code block processor, commands, saving editor changes into the note
+src/settings.ts settings tab
+src/library.ts  feeds vault notes to the library's NoteLibrary for links between figures
+src/confirm.ts  yes/no modal
+docs/           plugin documentation
+examples/vault  sample notes you can copy into a vault
 ```
 
 To link the build into a test vault while developing:

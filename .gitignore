@@ -1,8 +1,7 @@
 node_modules/
 main.js
 *.map
-dev/preview.js
 .DS_Store
 data.json
-dev/preview.html
 .claude/
+styles.css

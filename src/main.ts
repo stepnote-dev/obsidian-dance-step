@@ -1,19 +1,17 @@
+import { build, type Layout, type Model, type PartnerView } from '@stepnote/core';
+import { RoutineEditor, StepEditor } from '@stepnote/core/editor';
+import { mountPlayer, type Player, type PlayerState } from '@stepnote/core/player';
+import { DEFAULT_RENDER_OPTIONS, effectiveOptions, type LayerOption, mount, type RenderOptions, renderModel } from '@stepnote/core/render';
+import { BASICS, basicBlock } from '@stepnote/core/templates';
+import { buildToolbar, type MenuName } from '@stepnote/core/toolbar';
 import { type Editor, type MarkdownPostProcessorContext, MarkdownRenderChild, Notice, Plugin, TFile } from 'obsidian';
-import { RoutineEditor } from './editor/routine';
-import { StepEditor } from './editor/ui';
+import { confirmModal } from './confirm';
 
 /** The step editor for figures, the routine editor for routines. */
 type BlockEditor = StepEditor | RoutineEditor;
 
-import { build } from './core/model';
-import type { Layout, Model, PartnerView } from './core/types';
 import { FigureLibrary } from './library';
-import { mountPlayer, type Player, type PlayerState } from './player';
-import { DEFAULT_RENDER_OPTIONS, effectiveOptions, type LayerOption, type RenderOptions, renderModel } from './render';
-import { mount } from './render/vnode';
 import { DEFAULT_SETTINGS, type StepnoteSettings, StepnoteSettingTab, showParts } from './settings';
-import { BASICS, basicBlock } from './templates';
-import { buildToolbar, type MenuName } from './toolbar';
 
 const FIGURE_TEMPLATE = `\`\`\`stepnote
 figure: New figure
@@ -167,7 +165,7 @@ class StepnoteBlock extends MarkdownRenderChild {
   }
 
   /** Close the editor. Live: writes anything pending. Manual: asks before dropping unsaved changes. */
-  private closeEditor(): boolean {
+  private async closeEditor(): Promise<boolean> {
     const ed = this.editor;
     if (ed?.dirty) {
       if (this.live && !this.failed) {
@@ -176,7 +174,12 @@ class StepnoteBlock extends MarkdownRenderChild {
         void this.save(ed.src);
         return true;
       }
-      if (!window.confirm('Discard your unsaved changes to this figure?')) return false;
+      const discard = await confirmModal(this.plugin.app, {
+        title: 'Discard changes?',
+        message: 'Discard your unsaved changes to this figure?',
+        confirm: 'Discard',
+      });
+      if (!discard || this.editor !== ed) return false;
     }
     this.editor = null;
     return true;
@@ -206,15 +209,14 @@ class StepnoteBlock extends MarkdownRenderChild {
     const file = this.plugin.app.vault.getAbstractFileByPath(this.ctx.sourcePath);
     const info = this.ctx.getSectionInfo(this.containerEl) ?? this.section;
     if (!info || !(file instanceof TFile)) {
-      if (this.live) return this.fail('Stepnote: could not find this block in its note, so the editor can\'t save. Copy your changes from "Stepnote text".');
-      await navigator.clipboard.writeText(text);
-      new Notice('Stepnote: could not find this block in its note, so the new text was copied to the clipboard instead.');
-      return;
+      return this.fail('Stepnote: could not find this block in its note, so the editor can\'t save. Copy your changes from "Stepnote text".');
     }
     this.writing = true;
     ed?.setLiveStatus('saving');
     // saving makes Obsidian re-render the block as a new instance; it picks this up
-    const focus = ed?.el.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+    // the focused control inside the editor (its inputs, selects and buttons are all HTML elements)
+    const active = activeDocument.activeElement;
+    const focus = ed?.el.contains(active) ? (active as HTMLElement) : null;
     const h: Handoff = { src: text, editor: ed, layout: this.localLayout, partner: this.localPartner, viz: this.localViz, focus, at: Date.now() };
     this.handoff = h;
     this.plugin.addHandoff(this.ctx.sourcePath, h);
@@ -324,11 +326,10 @@ class StepnoteBlock extends MarkdownRenderChild {
           // set first, so a final live save passes the new layout on to the re-rendered block
           const prev = this.localLayout;
           this.localLayout = l;
-          if (!this.closeEditor()) {
-            this.localLayout = prev;
-            return;
-          }
-          this.rerender();
+          void this.closeEditor().then((closed) => {
+            if (closed) this.rerender();
+            else this.localLayout = prev;
+          });
         },
         toggle: (key, on) => {
           this.localViz[key] = on;
@@ -349,8 +350,12 @@ class StepnoteBlock extends MarkdownRenderChild {
             ? undefined
             : () => {
                 if (this.editor) {
-                  if (!this.closeEditor()) return;
-                } else this.openEditor();
+                  void this.closeEditor().then((closed) => {
+                    if (closed) this.rerender();
+                  });
+                  return;
+                }
+                this.openEditor();
                 this.rerender();
               },
         editing: !!this.editor,
