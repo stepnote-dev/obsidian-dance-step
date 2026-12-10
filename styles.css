@@ -380,3 +380,6 @@
 .stepnote-block .sn-floor .figlbl.fig-sel { fill: var(--sn-accent); font-size: 14px; }
 .stepnote-block .figkey.fig-dim { opacity: 0.45; }
 .stepnote-block .figkey.fig-sel b { color: var(--sn-accent); }
+
+/* Keeps a block at its old height for one frame while it is rebuilt (set from main.ts). */
+.stepnote-block.sn-hold-height, .stepnote-block .sn-hold-height { min-height: var(--sn-hold-height); }

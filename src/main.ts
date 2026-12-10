@@ -289,7 +289,6 @@ class StepnoteBlock extends MarkdownRenderChild {
 
   async render(): Promise<void> {
     const s = this.plugin.settings;
-    const start = performance.now();
     let model: Model;
     try {
       model = await this.buildModel(this.editor ? this.editor.src : this.src);
@@ -315,10 +314,8 @@ class StepnoteBlock extends MarkdownRenderChild {
       ['--sn-path', s.pathColor],
       ['--sn-weight', s.weightColor],
     ];
-    for (const [prop, val] of colors) {
-      if (val) el.style.setProperty(prop, val);
-      else el.style.removeProperty(prop);
-    }
+    // an empty value removes the property, so the theme's default applies
+    el.setCssProps(Object.fromEntries(colors.map(([prop, val]) => [prop, val || ''])));
 
     this.bar = undefined;
     if (s.showToolbar && (model.kind === 'routine' || model.steps.length || this.editor)) {
@@ -366,8 +363,6 @@ class StepnoteBlock extends MarkdownRenderChild {
       this.host = this.editor.canvas.createDiv({ cls: 'sn-host' });
     } else this.host = el.createDiv({ cls: 'sn-host' });
     this.mountBody(model, o);
-    const ms = performance.now() - start;
-    if (ms > 50) console.debug(`Stepnote: rendered "${model.name}" in ${ms.toFixed(1)} ms`);
   }
 
   private mountBody(model: Model, o: RenderOptions): void {
@@ -386,8 +381,9 @@ class StepnoteBlock extends MarkdownRenderChild {
   private holdHeight(el: HTMLElement): void {
     const h = el.offsetHeight;
     if (!h) return;
-    el.style.minHeight = `${h}px`;
-    window.requestAnimationFrame(() => el.style.removeProperty('min-height'));
+    el.setCssProps({ '--sn-hold-height': `${h}px` });
+    el.addClass('sn-hold-height');
+    window.requestAnimationFrame(() => el.removeClass('sn-hold-height'));
   }
 
   /** Redraw just the figure under the editor, leaving the editor's fields (and focus) alone. */
