@@ -112,6 +112,17 @@ To link the build into a test vault while developing:
 ln -s "$PWD" "<your vault>/.obsidian/plugins/dance-step"
 ```
 
+To release, set the new version in `manifest.json` and `package.json`, add it to
+`versions.json` with its minimum Obsidian version, commit, then push a tag equal to the
+version (no `v` prefix):
+
+```bash
+git tag -a 0.2.1 -m 0.2.1 && git push origin 0.2.1
+```
+
+The release workflow checks the versions match, builds, and opens a draft release with
+`main.js`, `manifest.json`, and `styles.css` attached. Add notes and publish it.
+
 ## Roadmap
 
 - Rigid-couple model for turning figures.

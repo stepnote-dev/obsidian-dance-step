@@ -1,0 +1,63 @@
+# Builds the plugin and opens a draft GitHub release when a version tag is pushed.
+#
+#   git tag -a 0.2.1 -m 0.2.1 && git push origin 0.2.1
+#
+# The tag must equal "version" in manifest.json (no "v" prefix): Obsidian downloads the
+# release whose tag matches it. Review the draft, add release notes, then publish it.
+name: Release Obsidian plugin
+
+on:
+  push:
+    tags:
+      - "*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check the tag matches manifest.json and versions.json
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          manifest=$(node -p "require('./manifest.json').version")
+          pkg=$(node -p "require('./package.json').version")
+          if [ "$tag" != "$manifest" ]; then
+            echo "::error::Tag $tag does not match manifest.json version $manifest"; exit 1
+          fi
+          if [ "$tag" != "$pkg" ]; then
+            echo "::error::Tag $tag does not match package.json version $pkg"; exit 1
+          fi
+          node -e "const v=require('./versions.json'); if (!v['$tag']) { console.error('::error::versions.json has no entry for $tag'); process.exit(1) }"
+
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+
+      # Build provenance for the release files, which the community directory recommends.
+      # GitHub only offers attestations on private repositories with Enterprise Cloud.
+      - name: Attest build provenance
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          gh release create "$tag" --title "$tag" --draft --verify-tag main.js manifest.json styles.css
