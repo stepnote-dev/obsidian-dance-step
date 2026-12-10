@@ -23,6 +23,15 @@ The notation is **Stepnote**, an open specification that lives in its own reposi
 the editors come from [@stepnote/core](https://github.com/stepnote-dev/stepnote-js), the
 JavaScript implementation; this repository is the Obsidian plugin around it.
 
+![A paso doble mid-playback: the active step glows, and the timeline follows the beat](docs/images/playback.png)
+
+| | |
+|---|---|
+| ![A tango routine drawn as a floor plan, one lap of the room](docs/images/floor-plan.png) | ![Samba voltas travelling across the floor, with weight and body path](docs/images/movement.png) |
+| **Floor plans** for routines built from linked figure notes | **Movement** view with weight, body path and holds |
+| ![Rumba fan and hockey stick as step-by-step cards](docs/images/in-place.png) | |
+| **In place** cards: one panel per step | |
+
 ## What you get
 
 - **Movement view (absolute).** Every step drawn where it lands, with an arrow for each
