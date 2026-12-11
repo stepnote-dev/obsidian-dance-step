@@ -1,6 +1,6 @@
 {
   "name": "obsidian-dance-step",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Render Stepnote dance step notation in Obsidian: footprint diagrams, movement paths, timelines, animation, and floor plans.",
   "main": "main.js",
