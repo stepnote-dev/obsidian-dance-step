@@ -26,12 +26,12 @@
   "license": "AGPL-3.0-only",
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
-    "@stepnote/core": "^0.1.2",
+    "@stepnote/core": "^0.2.0",
     "@types/node": "^22.10.0",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "obsidian": "^1.8.7",
     "tslib": "^2.8.1",
     "typescript": "^5.9.0",
-    "vitest": "^3.2.0"
+    "vitest": "^5.1.2"
   }
 }

@@ -60,6 +60,10 @@ export interface Handoff {
   partner: PartnerView | null;
   viz: Partial<Record<LayerOption, boolean>>;
   focus: HTMLElement | null;
+  /** The block's height and its scroller's position when the save started, so the new block can hold them. */
+  height: number;
+  scroller: HTMLElement | null;
+  scrollTop: number;
   at: number;
   taken?: boolean;
 }
@@ -78,6 +82,10 @@ class StepnoteBlock extends MarkdownRenderChild {
   /** What the block showed last, so Edit opens the right editor. */
   private kind: Model['kind'] = 'figure';
   private bar: HTMLElement | undefined;
+  /** A blank new block opens its editor once; closing it afterwards sticks. */
+  private autoOpened = false;
+  /** Whether the editor was only asking for a dance when it last rendered. */
+  private choosing = false;
   private host: HTMLElement | null = null;
   /** Where the block's fences were last seen in the note. */
   private section: { lineStart: number; lineEnd: number } | null = null;
@@ -110,6 +118,11 @@ class StepnoteBlock extends MarkdownRenderChild {
       this.localLayout = h.layout;
       this.localPartner = h.partner;
       this.localViz = h.viz;
+      // the new block starts empty; keep its space and the scroll position until it has drawn
+      if (h.height) {
+        this.containerEl.setCssProps({ '--sn-hold-height': `${h.height}px` });
+        this.containerEl.addClass('sn-hold-height');
+      }
       if (h.editor) {
         this.editor = h.editor;
         this.plugin.editorOwner.set(h.editor, this);
@@ -120,6 +133,20 @@ class StepnoteBlock extends MarkdownRenderChild {
     }
     void this.render().then(() => {
       if (h?.focus?.isConnected) h.focus.focus({ preventScroll: true });
+      if (!h) return;
+      const restore = () => {
+        const sc = h.scroller;
+        if (sc?.isConnected && Math.abs(sc.scrollTop - h.scrollTop) > 1) sc.scrollTop = h.scrollTop;
+      };
+      restore();
+      // Obsidian may still be laying out the note; check again over the next frames, then let go
+      window.requestAnimationFrame(() => {
+        restore();
+        window.requestAnimationFrame(() => {
+          restore();
+          this.containerEl.removeClass('sn-hold-height');
+        });
+      });
     });
   }
 
@@ -148,7 +175,9 @@ class StepnoteBlock extends MarkdownRenderChild {
   private editorCallbacks() {
     return {
       change: () => {
-        void this.drawBody();
+        // picking the first dance swaps the bare dropdown for the full editor and toolbar
+        if (this.editor instanceof StepEditor && this.editor.choosingDance !== this.choosing) this.rerender();
+        else void this.drawBody();
         if (this.live) this.schedule();
       },
       save: (src: string) => void this.save(src),
@@ -217,7 +246,19 @@ class StepnoteBlock extends MarkdownRenderChild {
     // the focused control inside the editor (its inputs, selects and buttons are all HTML elements)
     const active = activeDocument.activeElement;
     const focus = ed?.el.contains(active) ? (active as HTMLElement) : null;
-    const h: Handoff = { src: text, editor: ed, layout: this.localLayout, partner: this.localPartner, viz: this.localViz, focus, at: Date.now() };
+    const scroller = this.containerEl.closest<HTMLElement>('.cm-scroller, .markdown-preview-view, .view-content');
+    const h: Handoff = {
+      src: text,
+      editor: ed,
+      layout: this.localLayout,
+      partner: this.localPartner,
+      viz: this.localViz,
+      focus,
+      height: this.containerEl.offsetHeight,
+      scroller,
+      scrollTop: scroller?.scrollTop ?? 0,
+      at: Date.now(),
+    };
     this.handoff = h;
     this.plugin.addHandoff(this.ctx.sourcePath, h);
     let ok = false;
@@ -299,8 +340,14 @@ class StepnoteBlock extends MarkdownRenderChild {
       this.containerEl.createDiv({ cls: 'sn-diag', text: `Stepnote could not render this block: ${String(e)}` });
       return;
     }
-    const o = this.options(model);
     this.kind = model.kind;
+    // a new, empty block goes straight to the editor, so starting a figure takes no extra clicks
+    const blank = model.kind === 'figure' && !model.parts && model.steps.length === 0;
+    if (blank && !this.editor && !this.autoOpened) {
+      this.autoOpened = true;
+      this.openEditor();
+    }
+    const o = this.options(model);
     if (this.editor instanceof RoutineEditor) this.editor.showModel(model);
 
     this.player?.destroy();
@@ -320,7 +367,10 @@ class StepnoteBlock extends MarkdownRenderChild {
     el.setCssProps(Object.fromEntries(colors.map(([prop, val]) => [prop, val || ''])));
 
     this.bar = undefined;
-    if (s.showToolbar && (model.kind === 'routine' || model.steps.length || this.editor)) {
+    // while the editor only asks for a dance there is nothing to lay out yet, so no toolbar
+    const choosing = this.editor instanceof StepEditor && this.editor.choosingDance;
+    this.choosing = choosing;
+    if (s.showToolbar && !choosing && (model.kind === 'routine' || model.steps.length || this.editor || blank)) {
       this.bar = buildToolbar(model, o, {
         layout: (l) => {
           // set first, so a final live save passes the new layout on to the re-rendered block
