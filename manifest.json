@@ -5,5 +5,6 @@
   "minAppVersion": "1.13.0",
   "description": "Write dance figures as plain-text Stepnote blocks and see them as footprint diagrams, movement paths, timelines, animations, and floor plans.",
   "author": "Stepnote contributors",
-  "isDesktopOnly": false
+  "isDesktopOnly": false,
+  "fundingUrl": "https://github.com/sponsors/nikkomiu"
 }
